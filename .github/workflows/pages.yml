@@ -27,7 +27,7 @@ jobs:
           cache: npm
       - run: npm ci --registry=https://registry.npmjs.org
       - run: node quartz/bootstrap-cli.mjs build
-      - run: cp -r library public/library
+      - run: node shelves.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
@@ -42,4 +42,5 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
 

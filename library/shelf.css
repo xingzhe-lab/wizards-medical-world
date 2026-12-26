@@ -1,0 +1,63 @@
+:root{--ink:#193e37;--muted:#786e5e;--rule:#dcd3c2;--song:"STSong","Songti SC","SimSun",serif;--cols:6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:#2a302b;background:#f9f6ee;font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif}
+.wrap{width:min(88%,1180px);margin:auto}
+a{color:var(--ink);text-decoration:none}
+header{background:#fffcf5;border-bottom:1px solid var(--rule)}
+.bar,.brand,.menu,.filters,#tabs,.search,nav,.flex{display:flex;align-items:center}
+.bar,.filters,nav{justify-content:space-between}
+.bar{height:74px}
+.brand{gap:12px;font:700 23px var(--song)}
+.menu{gap:38px;height:100%;font-size:15px}
+.menu a{display:grid;align-items:center;height:100%;border-bottom:3px solid transparent}
+.menu .on,.menu a:hover{border-color:#994734;color:#994734}
+.hero{background:#f5e7d0 url(mountains.webp) center 45%/cover no-repeat;border-bottom:1px solid #d6c9b5}
+.hero .wrap{height:clamp(208px,18vw,285px);display:flex;flex-direction:column;justify-content:center}
+h1{font-family:var(--song);line-height:1.35;color:var(--ink)}
+.hero h1{display:flex;align-items:center;margin:0 0 10px;font-size:clamp(44px,4.4vw,70px);letter-spacing:.1em;font-family:KaiTi,STKaiti,var(--song)}
+.hero h1 span{display:inline-block;writing-mode:vertical-rl;font:normal 16px var(--song);color:#fff5dc;background:#a43422;border-radius:4px;outline:1px solid #a43422;border:1px solid #fff4d8;padding:4px 2px;letter-spacing:2px;margin-left:8px;transform:rotate(3deg)}
+#stats{font:17px var(--song);letter-spacing:2px;color:#524b3b}
+.filters{gap:16px;margin:26px 0 36px;border-bottom:1px solid var(--rule);padding-bottom:18px}
+#tabs{gap:6px}
+button,input,select{background:#fffcf5;border:1px solid var(--rule);padding:9px 16px;font:inherit;color:var(--ink);border-radius:6px;max-width:100%}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){background:#ebe5d8}
+#tabs button{border:none;background:none;padding:7px 18px;font-weight:500}
+#tabs button.active{background:var(--ink);color:#fffaf0}
+#tabs button:not(.active):hover{background:#eae6d9}
+.search{border:1px solid #d4cbb9;border-radius:22px;background:#fffdf7;color:#766e5d;padding:0 14px;gap:10px}
+.search input{background:none;border:0;padding:8px 0;font-size:15px;width:224px;outline:none}
+.search:focus-within{border-color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));position:relative;isolation:isolate;margin:0 -1% 46px}
+.row:before,.row:after{content:"";position:absolute;z-index:-1;left:0;right:0;top:calc((100cqw * .72 / var(--cols) * 1.48) - 1px)}
+.row:before{height:15px;background:linear-gradient(#dbc19c,#f5dbb6 50%,#c79e6d 57%,#ad804f 90%,#86613c);border-radius:2px;box-shadow:0 8px 12px -4px #63381251,0 19px 20px -10px #75411a2b}
+.row:after{height:7px;background:repeating-linear-gradient(1deg,#61330019 0 1px,transparent 1px 3px);margin-top:8px}
+#rack{container-type:inline-size}
+.book{display:block;text-align:center;min-width:0;container-type:inline-size}
+.cover{position:relative;margin:auto;width:70.5882353%;aspect-ratio:1/1.48;background:#29473e url(cloth.webp) var(--x) var(--y)/304% 203%;border-radius:3px 5px 3px 1px;box-shadow:inset 2px 1px 2px #ffffff42,inset -3px 0 4px #0006,2px 0 #bba98b,3px 0 #ffefca,5px 0 #938568,6px 0 #3a3226,6px 4px 5px #34190369,0 5px 10px #43270130;transition:transform .22s}
+.book:hover .cover,.book:focus-visible .cover{transform:translateY(-9px) rotate(-2deg)}
+.cover:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0003,transparent 6%,#0003 9%,#fff2 10%,transparent 12%)}
+.sew{position:absolute;inset:9% auto 9% 7%;width:1.4px;background:#d3bd91;display:flex;flex-direction:column;justify-content:space-between}
+.sew i{display:block;width:5.8cqw;margin-left:-5.4cqw;height:1.6px;background:#ecddbb;box-shadow:0 1px 1px #0009}
+.sew i:after{content:"";float:right;width:3px;height:3px;border-radius:50%;background:#a88c60;box-shadow:1px 0 1px #000}
+.ticket{position:absolute;right:12%;top:7%;padding:4% 2%;background:linear-gradient(120deg,#fff9db,#e8d7af);color:#241f18;font:bold 11.7cqw/1.12 KaiTi,STKaiti,var(--song);writing-mode:vertical-rl;letter-spacing:.08em;outline:1px solid #796141;outline-offset:-3px;box-shadow:1px 1px 2px #0008;max-height:85%;overflow:hidden}
+.caption{padding:27px 5px 0;font:bold 18px/1.45 var(--song);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.meta{font-size:14px;color:var(--muted);margin-top:4px}
+.paper,.pagers,#status{max-width:800px;width:90%;margin:28px auto}
+.pagers{max-width:400px}
+small,footer,#where,#total{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+footer.wrap{border-top:1px solid var(--rule);padding:24px 0;text-align:center;margin-top:46px}
+.flex{gap:10px;flex-wrap:wrap}.flex input{flex:1;min-width:150px}
+#folder{width:100%;margin-top:10px}
+#list a{display:block;padding:14px 0;border-bottom:1px solid var(--rule);font-weight:600;overflow-wrap:anywhere}
+#list a:hover,.paper a:hover{text-decoration:underline}
+small{display:block;font-weight:400}
+article{font-size:18px;line-height:1.95;overflow-wrap:anywhere}article a{text-decoration:underline;text-underline-offset:4px}img{max-width:100%;height:auto}pre,table{display:block;overflow:auto}td,th{padding:6px 10px;border:1px solid var(--rule)}blockquote{margin:1em 0;padding-left:1em;border-left:3px solid #79a79e}
+nav{margin:24px 0;gap:10px;flex-wrap:wrap}
+@media(max-width:1100px){:root{--cols:4}.menu{gap:22px}.wrap{width:92%}}
+@media(max-width:840px){.bar{height:auto;flex-direction:column;padding-top:13px}.menu{height:46px;gap:26px}.filters{flex-direction:column;margin:18px auto 26px}.search{width:100%}.search input{width:100%}.hero{background-position:60% 55%}.hero .wrap{height:184px}.hero h1{font-size:40px}.caption{font-size:16px}.meta{font-size:13px}}
+@media(max-width:680px){:root{--cols:3}.hero{background-image:linear-gradient(90deg,#faecd8e8,#faecd8aa 54%,transparent 76%),url(mountains.webp)}.hero h1{font-size:34px}#stats{font-size:14px;letter-spacing:1px}.menu{gap:20px;font-size:14px}#tabs{justify-content:space-between;width:100%;gap:0}#tabs button{padding:6px 8px;font-size:14px}.caption{font-size:14px;padding-top:23px}.meta{font-size:12px}.row{margin-bottom:28px}.hero .wrap{height:156px}.hero h1 span{font-size:12px}.brand{font-size:21px}.book .caption{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
+@media(max-width:370px){:root{--cols:2}.menu{gap:12px}#tabs button{padding:5px;font-size:13px}}
+

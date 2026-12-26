@@ -13,3 +13,7 @@
 书库按原目录索引，正文采用分块压缩的 JSON 存储，可在阅读页下载单篇。书库搜索匹配路径和篇名。未找到目标的 Obsidian 双链显示为普通文字。
 
 更新时在本地用 Python 3 运行 `python pack.py "笔记目录"`。该命令重新生成整套书库。请在提交前复核隐私和公开范围，自动遮蔽规则不能保证完整脱敏。提交并推送到 main 后，由 GitHub Actions 自动发布。本站不直接读取本机文件夹。
+
+## 书架首页
+
+运行 `node quartz/bootstrap-cli.mjs build` 后再运行 `node shelves.mjs`，将书架和阅读器写入 public。书目按文章所在目录自动生成。原来的 library/#文章编号 仍可使用。最近阅读记录只保存在浏览器本地。

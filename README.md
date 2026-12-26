@@ -7,3 +7,9 @@
 这是公开仓库。即便文章标为草稿，提交的文件和历史版本也公开可见。请勿提交患者身份信息、未脱敏病例或私人笔记。
 
 本地使用 Node.js 24，首次运行 `npm ci`，再用 `npx quartz build --serve` 预览。推送到 main 后，[GitHub Actions](https://github.com/xingzhe-lab/wizards-medical-world/actions) 自动构建并部署到 GitHub Pages。
+
+## 经方书库
+
+书库按原目录索引，正文采用分块压缩的 JSON 存储，可在阅读页下载单篇。书库搜索匹配路径和篇名。未找到目标的 Obsidian 双链显示为普通文字。
+
+更新时在本地用 Python 3 运行 `python pack.py "笔记目录"`。该命令重新生成整套书库。请在提交前复核隐私和公开范围，自动遮蔽规则不能保证完整脱敏。提交并推送到 main 后，由 GitHub Actions 自动发布。本站不直接读取本机文件夹。

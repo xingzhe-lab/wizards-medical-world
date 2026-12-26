@@ -7,12 +7,12 @@ const name=p=>p.split('/').pop().replace(/\.md$/i,'')
 const label=s=>s.replace(/_md$/,'')
 const link=(title,url)=>{let a=document.createElement('a');a.href=url;a.textContent=title;return a}
 const make=(tag,cls,text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
-const sections=['全部藏书','伤寒','经方','经方杂文','脑病','医话','中医']
-const routes={brain:'脑病',yihua:'医话',zhongyi:'中医'}
+const sections=['全部藏书','伤寒','经方','经方杂文','脑病','医话','中医','西医']
+const routes={brain:'脑病',yihua:'医话',zhongyi:'中医',xiyi:'西医'}
 const shelfHash=()=>Object.keys(routes).find(key=>routes[key]===sections[tab])||''
 const recent=()=>{try{return JSON.parse(localStorage.getItem('lastBooks')||'[]')}catch{return []}}
 async function load(id){
- let res=await fetch(new URL('data/'+id+'.bin'+(id==='catalog'?'?v=4':''),base))
+ let res=await fetch(new URL('data/'+id+'.bin'+(id==='catalog'?'?v=7':''),base))
  if(!res.ok)throw Error(res.status)
  return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
 }
@@ -23,7 +23,7 @@ function init(){
   const [p,k]=row,[g,f]=p.split('/')
   if(!groups.has(g))groups.set(g,new Set())
   groups.get(g).add(f);byId.set(k,row);byPath.set(p.replace(/\.md$/i,''),k)
-  if(!['脑病','医话_md','中医'].includes(g))byName.set(name(p),byName.has(name(p))?null:k)
+  if(!['脑病','医话_md','中医','西医'].includes(g))byName.set(name(p),byName.has(name(p))?null:k)
   volumes.get(p.slice(0,p.lastIndexOf('/')))?.chapters.push(row)
  }
  for(const g of groups.keys())$('group').add(new Option(label(g),g))
@@ -47,7 +47,7 @@ function card(b,index){
 function rack(){
  const q=$('find').value.trim().toLowerCase().split(/\s+/)
  const section=sections[tab]
- const yi=['医话','中医'].includes(section)
+ const yi=['医话','中医','西医'].includes(section)
  if(yi&&$('category').dataset.section!==section){
   const categories=new Map()
   for(const b of books.filter(b=>b.section===section)){
@@ -58,9 +58,10 @@ function rack(){
   $('category').replaceChildren(new Option('全部'+section+'分类',''))
   for(const [c,count] of [...categories].sort())$('category').add(new Option(c.replace(/^\d+[_ ]/,'')+' · '+count+'册',c))
  }
+ $('find').placeholder=section==='西医'?'搜索专科、书名、作者':'搜索书名、作者'
  $('category').hidden=!yi
  const category=yi?$('category').value:''
- const matching=books.filter(b=>(!category||b.path.split('/')[1]===category)&&(!tab||b.section===sections[tab])&&q.every(t=>b.full.toLowerCase().includes(t)))
+ const matching=books.filter(b=>(!category||b.path.split('/')[1]===category)&&(!tab||b.section===sections[tab])&&q.every(t=>b.searchText.includes(t)))
  const cols=Number(getComputedStyle(document.documentElement).getPropertyValue('--cols'))
  const target=$('rack');target.replaceChildren()
  let row
@@ -231,7 +232,7 @@ async function route(){
 }
 
 function fail(e){console.error(e);$('status').hidden=false;$('status').textContent='书目加载失败，请刷新重试。'}
-fetch(new URL('books.json?v=4',base)).then(r=>r.json()).then(data=>{
+fetch(new URL('books.json?v=7',base)).then(r=>r.json()).then(data=>{
  books=data
  for(const b of books){
   b.section=label(b.path.split('/')[0])
@@ -239,7 +240,14 @@ fetch(new URL('books.json?v=4',base)).then(r=>r.json()).then(data=>{
   const m=b.full.startsWith('急性病证妙谛 ')?null:b.full.match(/^([一-鿿]{2,4})\s+(.+)$/)
   b.title=m?m[2]:b.full;b.author=m?m[1]:''
   if(b.section==='脑病'&&b.path.split('/').length===2)b.author='专题合集'
-  if(['医话','中医'].includes(b.section)&&!b.author)b.author=b.path.split('/')[1].replace(/^\d+[_ ]/,'')
+  if(['医话','中医','西医'].includes(b.section)&&!b.author)b.author=b.path.split('/')[1].replace(/^\d+[_ ]/,'')
+  b.searchText=(b.section==='西医'?b.path:b.full).toLowerCase()
+  if(b.section==='西医'){
+   const parts=b.path.split('/')
+   const topic=parts[1].replace(/^\d+_/,'')
+   if(parts.length>3)b.author=parts[2].replace(/^\d+_/,'')
+   b.full=topic+' · '+b.full
+  }
   b.chapters=[];volumes.set(b.path,b)
  }
  $('stats').textContent='藏书 '+books.length+' 册　·　收录 '+books.reduce((a,b)=>a+b.count,0).toLocaleString('en-US')+' 篇'

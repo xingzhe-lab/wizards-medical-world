@@ -1,6 +1,6 @@
 from pathlib import Path
 import re,json,hashlib,gzip,collections,sys,shutil
-sections={'--zhongyi':('中医/','zhongyi-'),'--brain':('脑病/','brain-'),'--yihua':('医话_md/','yihua-')}
+sections={'--xiyi':('西医/','xiyi-'),'--zhongyi':('中医/','zhongyi-'),'--brain':('脑病/','brain-'),'--yihua':('医话_md/','yihua-')}
 flags=[key for key in sections if key in sys.argv]
 if len(flags)>1:raise ValueError('Select one collection')
 folder,prefix=sections[flags[0]] if flags else ('','')
@@ -19,7 +19,7 @@ rules=[
  re.compile(r'(?<!\d)\d{6}(?:19|20)\d{2}[01]\d[0-3]\d\d{3}[0-9Xx](?!\d)'),
  re.compile(r'(?:病历号(?:：住院)?|门诊号|住院号码?|病案号|身份证号?码?|联系电话|患者电话|手机号码?|电话|档案号|诊疗卡号|就诊卡号)[：:为是\t ]*[A-Za-z\d（(][A-Za-z\d\-—./()（） ]*'),
  re.compile(r'(?:患者姓名|姓名|家庭住址|现住址|家庭地址|通讯地址|住址)[：:][^\n，,。；;|]{1,60}'),
- re.compile(r'(?m)^(?:private|draft):\s*true|^publish:\s*false|#私密|#不公开|gh[pousr]_[\w]{30}|sk-[\w-]{32}')
+ re.compile(r'(?m)^(?:private|draft):\s*true|^publish:\s*false|#私密|#不公开|gh[pousr]_[\w]{30}|(?<![A-Za-z])sk-[\w-]{32}')
 ]
 rows=[]; batch={};size=0; n=0; changes={}; counts=collections.Counter()
 def chapter_order(p):
@@ -39,14 +39,20 @@ for p in sorted(root.rglob('*'),key=chapter_order):
  if p.suffix.lower() not in ('.md','.html') or any(x.startswith('.') or x in ['private','templates'] for x in p.relative_to(root).parts):continue
  path=folder+p.relative_to(root).as_posix()
  text=p.read_text(encoding='utf-8-sig')
- if prefix=='zhongyi-' and not text.strip():continue
+ if prefix in ('zhongyi-','xiyi-') and not text.strip():continue
  original=path
- if prefix in ('yihua-','zhongyi-'):
+ if prefix in ('yihua-','zhongyi-','xiyi-'):
   path=re.sub(r'(?:病历号|住院号|门诊号|病案号|病史号|门诊病历|住院病历)[：: ]*[A-Za-z]*\d[\d-]*','〔信息已隐藏〕',path)
   if path!=original:changes[path]=[]
  if rules[-1].search(text) or any(r.search(path) for r in rules):
   raise ValueError('Review privacy flags for '+hashlib.sha256(original.encode()).hexdigest()[:16])
  old=text
+ refs=[]
+ if prefix=='xiyi-':
+  def protect_ref(m):
+   refs.append(m[0])
+   return f'\x01REF{len(refs)-1}\x02'
+  text=re.sub(r'https?://(?:dx\.doi\.org/10\.\d+/|mms\.mckesson\.com/product/)[a-zA-Z0-9./_-]+',protect_ref,text)
  for i,rule in enumerate(rules[:-1]):
   if i==0: text=re.sub(r'https?://[^\s)]+|(?<!\d)1[3-9]\d{9}(?!\d)',lambda m:m[0] if m[0].startswith("http") else "〔信息已隐藏〕",text)
   text,num=rule.subn('〔信息已隐藏〕',text)
@@ -54,8 +60,10 @@ for p in sorted(root.rglob('*'),key=chapter_order):
   if num:changes.setdefault(path,[]).append([i,num])
  if prefix:
   text=re.sub(r'(?:病历号|住院号|门诊号|病案号|就诊号|病历编号|住院编号)[^，。；\n、\d]{0,5}[A-Za-z0-9][\dA-Za-z./-]*','〔信息已隐藏〕',text)
- if prefix in ('yihua-','zhongyi-'):
+ if prefix in ('yihua-','zhongyi-','xiyi-'):
   text=re.sub(r'(?:病史号|病案编号|门诊病历|住院病历|门诊病案|住院病案|病历卡号|住址)[：: ]*[A-Za-z]*\d[\d-]*','〔信息已隐藏〕',text)
+ if refs:
+  text=re.sub(r'\x01REF(\d+)\x02',lambda m:refs[int(m[1])],text)
  if old!=text:changes.setdefault(path,[])
  key=hashlib.sha256(original.encode()).hexdigest()[:16]
  rows.append([path,key,prefix+str(n) if prefix else n]);batch[key]=text;size+=len(text)
@@ -82,4 +90,5 @@ for f in stage.glob('*.bin'):f.replace(out/f.name)
 stage.rmdir()
 print(len(rows),n+1,len(changes),counts,flush=True)
 if len(sys.argv)>2: Path(sys.argv[2]).write_text(json.dumps(changes,ensure_ascii=False),encoding='utf8')
+
 

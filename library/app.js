@@ -106,8 +106,44 @@ function wiki(s){
  })
 }
 
+// Follow the same chapter link as the footer. Leave native scrolling and zoom intact.
+let swipe=null
+const reader=$('read')
+const cancelSwipe=()=>{swipe=null}
+const canSwipe=()=>window.getSelection()?.isCollapsed!==false && (window.visualViewport?.scale??1)<=1.01
+reader.addEventListener('touchstart',event=>{
+ cancelSwipe()
+ if(event.touches.length!==1||!canSwipe()||!$('adj').querySelector('[rel="next"]'))return
+ const t=event.touches[0]
+ if(t.clientX>innerWidth-24||t.clientX<24)return
+ if(event.target.closest('a,button,input,select,textarea,img,video,audio,iframe,[contenteditable]'))return
+ for(let el=event.target;el&&el!==reader;el=el.parentElement){
+  if(el.scrollWidth>el.clientWidth+2&&/auto|scroll/.test(getComputedStyle(el).overflowX))return
+ }
+ swipe={id:t.identifier,x:t.clientX,y:t.clientY,top:scrollY,time:event.timeStamp}
+},{passive:true})
+reader.addEventListener('touchmove',event=>{
+ if(!swipe)return
+ const t=event.touches[0]
+ if(event.touches.length!==1||t.identifier!==swipe.id||
+    Math.abs(t.clientY-swipe.y)>42||t.clientX>swipe.x+20)cancelSwipe()
+},{passive:true})
+reader.addEventListener('touchcancel',cancelSwipe,{passive:true})
+reader.addEventListener('touchend',event=>{
+ const start=swipe
+ cancelSwipe()
+ const t=event.changedTouches[0]
+ if(!start||event.touches.length||t.identifier!==start.id||!canSwipe()||
+    event.timeStamp-start.time>850||Math.abs(scrollY-start.top)>6)return
+ const dx=start.x-t.clientX,dy=Math.abs(start.y-t.clientY)
+ if(dx>=Math.max(64,Math.min(110,innerWidth*0.18))&&dx>2*dy)
+  $('adj').querySelector('[rel="next"]')?.click()
+},{passive:true})
+
 let listKey='',shelfY=0
 async function route(){
+ cancelSwipe()
+ $('swipeHint').hidden=true
  const token=++version,k=location.hash.slice(1)
  if(!$('shelf').hidden)shelfY=scrollY
  $('shelf').hidden=$('browse').hidden=$('read').hidden=true
@@ -163,7 +199,12 @@ async function route(){
   try{localStorage.setItem('lastBooks',JSON.stringify([k,...recent().filter(x=>x!==k)].slice(0,30)))}catch{}
   let i=chapters.indexOf(row)
   if(i>0)$('adj').append(link('← 上一篇','#'+chapters[i-1][1]))
-  if(i>=0&&i+1<chapters.length)$('adj').append(link('下一篇 →','#'+chapters[i+1][1]))
+  if(i>=0&&i+1<chapters.length){
+   const next=link('下一篇 →','#'+chapters[i+1][1])
+   next.rel='next'
+   $('adj').append(next)
+   $('swipeHint').hidden=false
+  }
  }catch(e){article.textContent='读取失败，请刷新重试。';console.error(e)}
 }
 

@@ -17,3 +17,5 @@
 ## 书架首页
 
 运行 `node quartz/bootstrap-cli.mjs build` 后再运行 `node shelves.mjs`，将书架和阅读器写入 public。书目按文章所在目录自动生成。原来的 library/#文章编号 仍可使用。最近阅读记录只保存在浏览器本地。
+
+更新脑病分区时运行 `python pack.py "脑病笔记目录" --brain`。此模式只替换脑病分区。普通模式只更新经方、经方杂文和伤寒。两种模式均保留另一组正文与索引。

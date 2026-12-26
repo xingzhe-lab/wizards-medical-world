@@ -61,3 +61,5 @@ nav{margin:24px 0;gap:10px;flex-wrap:wrap}
 @media(max-width:680px){:root{--cols:3}.hero{background-image:linear-gradient(90deg,#faecd8e8,#faecd8aa 54%,transparent 76%),url(mountains.webp)}.hero h1{font-size:34px}#stats{font-size:14px;letter-spacing:1px}.menu{gap:20px;font-size:14px}#tabs{justify-content:space-between;width:100%;gap:0}#tabs button{padding:6px 8px;font-size:14px}.caption{font-size:14px;padding-top:23px}.meta{font-size:12px}.row{margin-bottom:28px}.hero .wrap{height:156px}.hero h1 span{font-size:12px}.brand{font-size:21px}.book .caption{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
 @media(max-width:370px){:root{--cols:2}.menu{gap:12px}#tabs button{padding:5px;font-size:13px}}
 
+@media(min-width:841px) and (max-width:990px){#tabs button{padding:7px 11px}}
+@media(max-width:400px){#tabs button{padding:6px 4px;font-size:13px}}

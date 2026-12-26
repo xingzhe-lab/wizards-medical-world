@@ -7,10 +7,10 @@ const name=p=>p.split('/').pop().replace(/\.md$/i,'')
 const label=s=>s.replace(/_md$/,'')
 const link=(title,url)=>{let a=document.createElement('a');a.href=url;a.textContent=title;return a}
 const make=(tag,cls,text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
-const sections=['全部藏书','伤寒','经方','经方杂文']
+const sections=['全部藏书','伤寒','经方','经方杂文','脑病']
 const recent=()=>{try{return JSON.parse(localStorage.getItem('lastBooks')||'[]')}catch{return []}}
 async function load(id){
- let res=await fetch(new URL('data/'+id+'.bin',base))
+ let res=await fetch(new URL('data/'+id+'.bin'+(id==='catalog'?'?v=2':''),base))
  if(!res.ok)throw Error(res.status)
  return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
 }
@@ -21,7 +21,7 @@ function init(){
   const [p,k]=row,[g,f]=p.split('/')
   if(!groups.has(g))groups.set(g,new Set())
   groups.get(g).add(f);byId.set(k,row);byPath.set(p.replace(/\.md$/i,''),k)
-  byName.set(name(p),byName.has(name(p))?null:k)
+  if(g!=='脑病')byName.set(name(p),byName.has(name(p))?null:k)
   volumes.get(p.slice(0,p.lastIndexOf('/')))?.chapters.push(row)
  }
  for(const g of groups.keys())$('group').add(new Option(label(g),g))
@@ -98,7 +98,11 @@ async function route(){
  $('status').hidden=true
  document.title='经方藏书阁 · wizards的医学世界'
  for(const a of document.querySelectorAll('.menu a'))a.classList.toggle('on',a.getAttribute('href')==='#'+k)
- if(!k){$('shelf').hidden=false;rack();window.scrollTo(0,shelfY);return}
+ if(!k||k==='brain'){
+  const next=k==='brain'?sections.indexOf('脑病'):tab===sections.indexOf('脑病')?0:tab
+  if(next!==tab){start=0;tab=next}
+  $('home').classList.add('on')
+  $('shelf').hidden=false;rack();window.scrollTo(0,shelfY);return}
  $('status').hidden=false
  await init()
  if(token!==version)return
@@ -106,6 +110,8 @@ async function route(){
  const row=byId.get(k)
  if(!row){
   selected=books.find(b=>'book-'+b.id===k)
+  if(selected?.section==='脑病')tab=sections.indexOf('脑病')
+  document.querySelector('.return').href=tab===sections.indexOf('脑病')?'#brain':'#'
   const special=!!selected||k==='recent'
   $('group').hidden=$('folder').hidden=special
   $('heading').textContent=selected?selected.full:k==='recent'?'最近阅读':'篇目检索'
@@ -146,17 +152,22 @@ async function route(){
 }
 
 function fail(e){console.error(e);$('status').hidden=false;$('status').textContent='书目加载失败，请刷新重试。'}
-fetch(new URL('books.json',base)).then(r=>r.json()).then(data=>{
+fetch(new URL('books.json?v=2',base)).then(r=>r.json()).then(data=>{
  books=data
  for(const b of books){
   b.section=label(b.path.split('/')[0])
-  b.full=b.path.split('/').pop().replace(/^(?:\(\d+\)\s*|\d+_)/,'')
+  b.full=b.path.split('/').pop().replace(/^(?:\(\d+\)\s*|\d+[_ ])/,'')
   const m=b.full.match(/^([一-鿿]{2,4})\s+(.+)$/)
   b.title=m?m[2]:b.full;b.author=m?m[1]:''
+  if(b.section==='脑病'&&b.path.split('/').length===2)b.author='专题合集'
   b.chapters=[];volumes.set(b.path,b)
  }
  $('stats').textContent='藏书 '+books.length+' 册　·　收录 '+books.reduce((a,b)=>a+b.count,0).toLocaleString('en-US')+' 篇'
- sections.forEach((s,i)=>{let btn=make('button','',s);btn.onclick=()=>{tab=i;start=0;rack()};$('tabs').append(btn)})
+ sections.forEach((s,i)=>{let btn=make('button','',s);btn.onclick=()=>{
+   tab=i;start=0;$('find').value=''
+   history.replaceState(null,'',location.pathname+location.search+(s==='脑病'?'#brain':''))
+   rack()
+  };$('tabs').append(btn)})
  $('find').oninput=()=>{start=0;rack()}
  for(const id of ['group','folder','q'])$(id).oninput=update
  $('older').onclick=()=>{start-=24;rack();$('tabs').scrollIntoView()}

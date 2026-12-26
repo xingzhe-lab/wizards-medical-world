@@ -1,6 +1,10 @@
 from pathlib import Path
 import re,json,hashlib,gzip,collections,sys,shutil
+brain='--brain' in sys.argv
+if brain: sys.argv.remove('--brain')
 root=Path(sys.argv[1])
+if not root.is_dir(): raise ValueError('Missing source directory')
+prefix='brain-' if brain else ''
 out=Path(__file__).resolve().parent/'library/data'
 stage=out.with_name('stage')
 stage.mkdir(exist_ok=True,parents=True)
@@ -15,9 +19,22 @@ rules=[
  re.compile(r'(?m)^(?:private|draft):\s*true|^publish:\s*false|#私密|#不公开|gh[pousr]_[\w]{30}|sk-[\w-]{32}')
 ]
 rows=[]; batch={};size=0; n=0; changes={}; counts=collections.Counter()
-for p in sorted(root.rglob('*')):
+def chapter_order(p):
+ if not brain:return p
+ title=re.sub(r'\s+','',p.stem)
+ rank={'封面':-6,'前言':-5,'序':-4,'目录':-3,'上篇':-2,'中篇':-1,'下篇':0}.get(title,999999)
+ m=re.match(r'^第([一二三四五六七八九十百零〇两\d]+)[章篇节讲卷]',title)
+ if m:
+  number=0;digit=0
+  for c in m[1].replace('两','二').replace('〇','零'):
+   if c in '十百':
+    number+=(digit or 1)*(10 if c=='十' else 100);digit=0
+   else:digit=10*digit+(int(c) if c.isdecimal() else '零一二三四五六七八九'.index(c))
+  rank=number+digit
+ return (p.parent.parts,rank,p.name)
+for p in sorted(root.rglob('*'),key=chapter_order):
  if p.suffix.lower() not in ('.md','.html') or any(x.startswith('.') or x in ['private','templates'] for x in p.relative_to(root).parts):continue
- path=p.relative_to(root).as_posix()
+ path=('脑病/' if brain else '')+p.relative_to(root).as_posix()
  text=p.read_text(encoding='utf-8-sig')
  if rules[-1].search(text) or any(r.search(path) for r in rules):raise ValueError('Check privacy flags before publishing')
  old=text
@@ -26,16 +43,25 @@ for p in sorted(root.rglob('*')):
   text,num=rule.subn('〔信息已隐藏〕',text)
   counts[i]+=num
   if num:changes.setdefault(path,[]).append([i,num])
+ if brain:
+  text=re.sub(r'(?:病历号|住院号|门诊号|病案号|就诊号|病历编号|住院编号)[^，。；\n、\d]{0,5}[A-Za-z0-9][\dA-Za-z./-]*','〔信息已隐藏〕',text)
  if old!=text:changes.setdefault(path,[])
  key=hashlib.sha256(path.encode()).hexdigest()[:16]
- rows.append([path,key,n]);batch[key]=text;size+=len(text)
+ rows.append([path,key,prefix+str(n) if brain else n]);batch[key]=text;size+=len(text)
  if size>320000:
-  write(str(n),batch);n+=1;batch={};size=0
-if batch:write(str(n),batch)
+  write(prefix+str(n),batch);n+=1;batch={};size=0
+if batch:write(prefix+str(n),batch)
 assert len(set(r[1] for r in rows))==len(rows)>0
-write('catalog',rows)
+catalog=out/'catalog.bin'
+previous=json.loads(gzip.decompress(catalog.read_bytes())) if catalog.exists() else []
+other=[r for r in previous if r[0].startswith('脑病/')!=brain]
+merged=other+rows if brain else rows+other
+assert len(set(r[1] for r in merged))==len(merged)
+assert all((out/(str(n)+'.bin')).exists() for n in set(r[2] for r in other))
+write('catalog',merged)
 if out.exists():
  for f in out.glob('*.bin'):
+  if f.stem.startswith('brain-')!=brain:continue
   if not (stage/f.name).exists():f.unlink()
 out.mkdir(exist_ok=True)
 for f in stage.glob('*.bin'):f.replace(out/f.name)

@@ -1,6 +1,6 @@
 from pathlib import Path
 import re,json,hashlib,gzip,collections,sys,shutil
-sections={'--brain':('脑病/','brain-'),'--yihua':('医话_md/','yihua-')}
+sections={'--zhongyi':('中医/','zhongyi-'),'--brain':('脑病/','brain-'),'--yihua':('医话_md/','yihua-')}
 flags=[key for key in sections if key in sys.argv]
 if len(flags)>1:raise ValueError('Select one collection')
 folder,prefix=sections[flags[0]] if flags else ('','')
@@ -39,8 +39,9 @@ for p in sorted(root.rglob('*'),key=chapter_order):
  if p.suffix.lower() not in ('.md','.html') or any(x.startswith('.') or x in ['private','templates'] for x in p.relative_to(root).parts):continue
  path=folder+p.relative_to(root).as_posix()
  text=p.read_text(encoding='utf-8-sig')
+ if prefix=='zhongyi-' and not text.strip():continue
  original=path
- if prefix=='yihua-':
+ if prefix in ('yihua-','zhongyi-'):
   path=re.sub(r'(?:病历号|住院号|门诊号|病案号|病史号|门诊病历|住院病历)[：: ]*[A-Za-z]*\d[\d-]*','〔信息已隐藏〕',path)
   if path!=original:changes[path]=[]
  if rules[-1].search(text) or any(r.search(path) for r in rules):
@@ -53,7 +54,7 @@ for p in sorted(root.rglob('*'),key=chapter_order):
   if num:changes.setdefault(path,[]).append([i,num])
  if prefix:
   text=re.sub(r'(?:病历号|住院号|门诊号|病案号|就诊号|病历编号|住院编号)[^，。；\n、\d]{0,5}[A-Za-z0-9][\dA-Za-z./-]*','〔信息已隐藏〕',text)
- if prefix=='yihua-':
+ if prefix in ('yihua-','zhongyi-'):
   text=re.sub(r'(?:病史号|病案编号|门诊病历|住院病历|门诊病案|住院病案|病历卡号|住址)[：: ]*[A-Za-z]*\d[\d-]*','〔信息已隐藏〕',text)
  if old!=text:changes.setdefault(path,[])
  key=hashlib.sha256(original.encode()).hexdigest()[:16]

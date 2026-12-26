@@ -1,0 +1,10 @@
+@use "./variables.scss" as *;
+
+// put your custom CSS here!
+body, article p, article li, input, button {
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+article p, article li { line-height: 1.95; }
+article h2 { border-left: 3px solid var(--tertiary); padding-left: .65rem; }
+.page-title { line-height: 1.4; font-size: 1.5rem; }
+article a.internal { padding: .08rem .3rem; }

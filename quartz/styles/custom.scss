@@ -8,3 +8,7 @@ article p, article li { line-height: 1.95; }
 article h2 { border-left: 3px solid var(--tertiary); padding-left: .65rem; }
 .page-title { line-height: 1.4; font-size: 1.5rem; }
 article a.internal { padding: .08rem .3rem; }
+
+@media (max-width: 840px) {
+  article, article p, article li { font-size: 21px; line-height: 1.85; }
+}

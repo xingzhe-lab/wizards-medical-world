@@ -73,3 +73,6 @@ nav{margin:24px 0;gap:10px;flex-wrap:wrap}
 #swipeHint{display:none}
 @media (any-pointer:coarse){#swipeHint:not([hidden]){display:block;margin:-.6rem 0 1rem;font-size:13px}}
 html:has(#read:not([hidden])){overscroll-behavior-x:contain}
+
+#read{touch-action:pan-y pinch-zoom}
+#swipeCue{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;white-space:nowrap;border-radius:28px;padding:9px 20px;color:#fffdf5;background:#193e37;box-shadow:0 4px 18px #10272229}

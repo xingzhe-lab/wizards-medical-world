@@ -106,39 +106,61 @@ function wiki(s){
  })
 }
 
-// Follow the same chapter link as the footer. Leave native scrolling and zoom intact.
-let swipe=null
+// Claim only horizontal drags. Never interrupt a pinch or a scrollable table.
 const reader=$('read')
-const cancelSwipe=()=>{swipe=null}
-const canSwipe=()=>window.getSelection()?.isCollapsed!==false && (window.visualViewport?.scale??1)<=1.01
-reader.addEventListener('touchstart',event=>{
+const swipeCue=$('swipeCue')
+let swipe=null
+function cancelSwipe(){
+ swipe=null
+ swipeCue.hidden=true
+}
+function canSwipe(){
+ return !reader.hidden && !window.getSelection()?.toString() &&
+  (window.visualViewport?.scale??1)<=1.05
+}
+function track(t){
+ const dx=swipe.x-t.clientX,dy=Math.abs(swipe.y-t.clientY)
+ if(!swipe.locked){
+  if(Math.max(Math.abs(dx),dy)<7)return
+  if(dx<0||dy>dx||Math.abs(scrollY-swipe.top)>12)return cancelSwipe()
+  swipe.locked=true
+ }
+ swipe.ready=dx>=Math.max(50,Math.min(82,innerWidth*.14)) && dx>1.35*dy
+ swipeCue.hidden=!swipe.ready
+}
+document.addEventListener('touchstart',event=>{
  cancelSwipe()
- if(event.touches.length!==1||!canSwipe()||!$('adj').querySelector('[rel="next"]'))return
+ if(event.touches.length!==1||!canSwipe())return
+ const next=$('adj').querySelector('[rel="next"]')
+ if(!next)return
  const t=event.touches[0]
- if(t.clientX>innerWidth-24||t.clientX<24)return
- if(event.target.closest('a,button,input,select,textarea,img,video,audio,iframe,[contenteditable]'))return
- for(let el=event.target;el&&el!==reader;el=el.parentElement){
+ if(t.clientX<14||t.clientX>innerWidth-14)return
+ if(event.target.closest('header,nav,button,input,select,textarea,img,video,audio,iframe,[contenteditable]'))return
+ for(let el=event.target;el&&el!==document.body;el=el.parentElement){
   if(el.scrollWidth>el.clientWidth+2&&/auto|scroll/.test(getComputedStyle(el).overflowX))return
  }
- swipe={id:t.identifier,x:t.clientX,y:t.clientY,top:scrollY,time:event.timeStamp}
+ swipe={id:t.identifier,x:t.clientX,y:t.clientY,top:scrollY,next:next.hash}
 },{passive:true})
-reader.addEventListener('touchmove',event=>{
+document.addEventListener('touchmove',event=>{
  if(!swipe)return
  const t=event.touches[0]
- if(event.touches.length!==1||t.identifier!==swipe.id||
-    Math.abs(t.clientY-swipe.y)>42||t.clientX>swipe.x+20)cancelSwipe()
-},{passive:true})
-reader.addEventListener('touchcancel',cancelSwipe,{passive:true})
-reader.addEventListener('touchend',event=>{
- const start=swipe
- cancelSwipe()
+ if(event.touches.length!==1||t.identifier!==swipe.id||!canSwipe())return cancelSwipe()
+ track(t)
+ if(swipe?.locked&&event.cancelable)event.preventDefault()
+},{passive:false})
+document.addEventListener('touchcancel',cancelSwipe,{passive:true})
+document.addEventListener('touchend',event=>{
+ if(!swipe)return
  const t=event.changedTouches[0]
- if(!start||event.touches.length||t.identifier!==start.id||!canSwipe()||
-    event.timeStamp-start.time>850||Math.abs(scrollY-start.top)>6)return
- const dx=start.x-t.clientX,dy=Math.abs(start.y-t.clientY)
- if(dx>=Math.max(64,Math.min(110,innerWidth*0.18))&&dx>2*dy)
-  $('adj').querySelector('[rel="next"]')?.click()
-},{passive:true})
+ if(!t||event.touches.length||t.identifier!==swipe.id||!canSwipe())return cancelSwipe()
+ track(t)
+ const next=swipe?.ready&&swipe.next
+ cancelSwipe()
+ if(next){
+  if(event.cancelable)event.preventDefault()
+  location.hash=next
+ }
+},{passive:false})
 
 let listKey='',shelfY=0
 async function route(){

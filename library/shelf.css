@@ -63,3 +63,7 @@ nav{margin:24px 0;gap:10px;flex-wrap:wrap}
 
 @media(min-width:841px) and (max-width:990px){#tabs button{padding:7px 11px}}
 @media(max-width:400px){#tabs button{padding:6px 4px;font-size:13px}}
+#category{display:block;margin:-14px 0 26px;padding:7px 12px;font-size:15px}
+.meta{padding:0 4px;overflow-wrap:anywhere}
+@media(max-width:1020px){#tabs button{padding:7px 9px}}
+@media(max-width:680px){#tabs button{padding:6px 4px;font-size:13px}#tabs{flex-wrap:wrap}#category{width:100%;margin-top:-8px}.meta{font-size:11px}}

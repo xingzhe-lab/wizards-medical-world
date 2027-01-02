@@ -164,7 +164,66 @@ document.addEventListener('touchend',event=>{
 },{passive:false})
 
 let listKey='',shelfY=0
+let closeFlow=()=>{}
+function continuous(chapters,start,token,firstData){
+ if(start<0)return
+ const tail=make('div',''),items=[],hint=$('swipeHint')
+ article.append(tail)
+ let index=start,active=start,chunk=chapters[start][2],data=firstData,busy=false,frame=0,saveTimer,dead=false
+ const valid=()=>!dead&&version===token
+ const pos=id=>'readingOffset:'+id
+ const current=()=>items[active-start]
+ const save=()=>{if(!valid())return;try{localStorage.setItem(pos(current().id),Math.max(0,Math.round(-current().node.getBoundingClientRect().top)))}catch{}}
+ function select(item){
+  active=item.index
+  history.replaceState(null,'','#'+item.id)
+  document.title=name(item.path)+' · 经方书库'
+  try{localStorage.setItem('lastBooks',JSON.stringify([item.id,...recent().filter(x=>x!==item.id)].slice(0,30)))}catch{}
+  if(download)URL.revokeObjectURL(download)
+  download=URL.createObjectURL(new Blob([item.text],{type:'text/plain;charset=utf-8'}))
+  $('download').href=download;$('download').download=item.path.split('/').pop()
+  $('adj').replaceChildren()
+  if(active>0)$('adj').append(link('← 上一篇','#'+chapters[active-1][1]))
+  if(active+1<chapters.length){const next=link('下一篇 →','#'+chapters[active+1][1]);next.rel='next';$('adj').append(next)}
+ }
+ function update(){
+  frame=0;if(!valid())return
+  let j=active-start,line=innerHeight*0.26
+  while(j+1<items.length&&items[j+1].node.getBoundingClientRect().top<=line)j++
+  while(j>0&&items[j].node.getBoundingClientRect().top>line)j--
+  if(items[j]!==current())select(items[j])
+  clearTimeout(saveTimer);saveTimer=setTimeout(save,220)
+ }
+ function queue(){if(!frame)frame=requestAnimationFrame(update)}
+ const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))appendNext()},{rootMargin:'0px 0px 550px 0px'})
+ function watch(){if(index+1<chapters.length)observer.observe(tail);else tail.textContent='本书已读至末篇'}
+ async function appendNext(){
+  if(!valid()||busy||index+1>=chapters.length)return
+  busy=true;observer.unobserve(tail);tail.textContent='正在加载下一篇…'
+  try{
+   const [path,id,n]=chapters[index+1]
+   if(chunk!==n){data=await load(n);chunk=n}
+   if(!valid())return
+   const text=data[id];if(typeof text!=='string')throw Error('Missing chapter')
+   const node=make('section',''),heading=make('h2','',name(path)),body=make('div','')
+   node.style.cssText='margin-top:3em;border-top:1px solid currentColor;padding-top:1.5em;overflow-wrap:anywhere'
+   const html=path.endsWith('.html')?text:md.render(wiki(text))
+   body.innerHTML=DOMPurify.sanitize(html,{USE_PROFILES:{html:true},FORBID_TAGS:['style','form','input','button'],FORBID_ATTR:['style','id','name']})
+   for(const img of body.querySelectorAll('img'))img.loading='lazy'
+   for(const a of body.querySelectorAll('a'))if(a.origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}
+   node.append(heading,body);tail.before(node);items.push({node,path,id,text,index:++index});tail.textContent='';queue();watch()
+  }catch(e){if(valid()){const retry=make('button','','下一篇读取失败，点击重试');retry.onclick=appendNext;tail.replaceChildren(retry)}}finally{busy=false}
+ }
+ const [path,id]=chapters[start];items.push({node:article,path,id,text:data[id],index:start})
+ hint.textContent='向下滚动连续阅读，左滑跳至下一篇';hint.hidden=start+1>=chapters.length
+ tail.style.cssText='min-height:2px;text-align:center;margin-top:2em;font-size:.85em'
+ addEventListener('scroll',queue,{passive:true});addEventListener('pagehide',save)
+ closeFlow=()=>{save();dead=true;observer.disconnect();removeEventListener('scroll',queue);removeEventListener('pagehide',save);cancelAnimationFrame(frame);clearTimeout(saveTimer);closeFlow=()=>{}}
+ try{const offset=Number(localStorage.getItem(pos(id)));if(offset>0)scrollTo(0,article.getBoundingClientRect().top+scrollY+Math.min(offset,Math.max(0,article.offsetHeight-innerHeight/2)))}catch{}
+ watch()
+}
 async function route(){
+ closeFlow()
  cancelSwipe()
  $('swipeHint').hidden=true
  const token=++version,k=location.hash.slice(1)
@@ -228,6 +287,7 @@ async function route(){
    $('adj').append(next)
    $('swipeHint').hidden=false
   }
+  continuous(chapters,i,token,data)
  }catch(e){article.textContent='读取失败，请刷新重试。';console.error(e)}
 }
 

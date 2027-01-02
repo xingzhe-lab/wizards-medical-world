@@ -8,11 +8,11 @@ const label=s=>s.replace(/_md$/,'')
 const link=(title,url)=>{let a=document.createElement('a');a.href=url;a.textContent=title;return a}
 const make=(tag,cls,text='')=>{let e=document.createElement(tag);e.className=cls;e.textContent=text;return e}
 const sections=['全部藏书','伤寒','经方','经方杂文','脑病','医话','中医','西医']
-const routes={brain:'脑病',yihua:'医话',zhongyi:'中医',xiyi:'西医'}
+const routes={jingfangzawen:'经方杂文',brain:'脑病',yihua:'医话',zhongyi:'中医',xiyi:'西医'}
 const shelfHash=()=>Object.keys(routes).find(key=>routes[key]===sections[tab])||''
 const recent=()=>{try{return JSON.parse(localStorage.getItem('lastBooks')||'[]')}catch{return []}}
 async function load(id){
- let res=await fetch(new URL('data/'+id+'.bin'+(id==='catalog'?'?v=7':''),base))
+ let res=await fetch(new URL('data/'+id+'.bin'+(id==='catalog'?'?v=8':''),base))
  if(!res.ok)throw Error(res.status)
  return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
 }
@@ -292,7 +292,7 @@ async function route(){
 }
 
 function fail(e){console.error(e);$('status').hidden=false;$('status').textContent='书目加载失败，请刷新重试。'}
-fetch(new URL('books.json?v=7',base)).then(r=>r.json()).then(data=>{
+fetch(new URL('books.json?v=8',base)).then(r=>r.json()).then(data=>{
  books=data
  for(const b of books){
   b.section=label(b.path.split('/')[0])
